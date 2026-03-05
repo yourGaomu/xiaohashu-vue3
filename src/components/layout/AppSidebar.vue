@@ -14,6 +14,42 @@
             </router-link>
           </li>
           <li class="px-5">
+            <router-link 
+              to="/chat" 
+              class="font-bold flex items-center px-5 py-3 rounded-full left-nav"
+              active-class="left-nav-active"
+            >
+              <svg class="icon w-[20px] h-[20px] mr-3" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" width="200" height="200">
+                <path d="M856.576 200.192H167.424c-44.032 0-80 35.968-80 80v400c0 44.032 35.968 80 80 80h136v160l184-160h369.152c44.032 0 80-35.968 80-80v-400c0-44.032-35.968-80-80-80zM856.576 680.192H464l-104 88v-88H167.424v-400h689.152v400z" fill="#515151" />
+              </svg>
+              对话
+            </router-link>
+          </li>
+          <li class="px-5">
+            <router-link 
+              to="/ai-chat" 
+              class="font-bold flex items-center px-5 py-3 rounded-full left-nav"
+              active-class="left-nav-active"
+            >
+              <svg class="icon w-[20px] h-[20px] mr-3" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 6C13.66 6 15 7.34 15 9C15 10.66 13.66 12 12 12C10.34 12 9 10.66 9 9C9 7.34 10.34 6 12 6ZM12 18C9.33 18 7 16.67 7 15C7 14.4 7.2 13.9 7.5 13.5C8.8 14.5 10.4 15 12 15C13.6 15 15.2 14.5 16.5 13.5C16.8 13.9 17 14.4 17 15C17 16.67 14.67 18 12 18Z" fill="#515151"/>
+              </svg>
+              AI 助手
+            </router-link>
+          </li>
+          <li class="px-5">
+            <router-link 
+              to="/market" 
+              class="font-bold flex items-center px-5 py-3 rounded-full left-nav"
+              active-class="left-nav-active"
+            >
+              <svg class="icon w-[20px] h-[20px] mr-3" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg">
+                <path d="M832 312H696v-16c0-101.6-82.4-184-184-184s-184 82.4-184 184v16H192c-17.7 0-32 14.3-32 32v544c0 35.3 28.7 64 64 64h576c35.3 0 64-28.7 64-64V344c0-17.7-14.3-32-32-32zM392 296c0-66.2 53.8-120 120-120s120 53.8 120 120v16H392v-16z m408 592H224V376h104v48c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-48h240v48c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-48h104v512z" fill="#515151"></path>
+              </svg>
+              市集
+            </router-link>
+          </li>
+          <li class="px-5">
             <button 
               class="font-bold flex items-center px-5 py-3 rounded-full left-nav w-full text-left"
               @click="handlePublishNote"

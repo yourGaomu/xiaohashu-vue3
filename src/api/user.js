@@ -11,6 +11,14 @@ export function getUserProfile(userId) {
 }
 
 /**
+ * 搜索用户
+ * @param {string} keyword 用户ID或昵称
+ */
+export function searchUser(keyword) {
+  return axios.post(`${API_PREFIX}/search`, { keyword })
+}
+
+/**
  * 更新用户资料
  */
 export function updateUserProfile(data) {
@@ -35,5 +43,3 @@ export function updateUserProfile(data) {
     }
   })
 }
-
-

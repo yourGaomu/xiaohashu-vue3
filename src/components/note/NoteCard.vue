@@ -1,21 +1,31 @@
 <template>
   <div class="note-card">
     <div 
-      class="relative rounded-lg overflow-hidden"
+      class="relative rounded-lg overflow-hidden aspect-[3/4]"
       @click="$emit('click', note)"
     >
-      <img v-if="note.type === 0"
+      <!-- 优化逻辑：如果有封面(cover)，直接显示图片，这样能保证样式最统一且性能最好 -->
+      <!-- 如果没有封面且是视频，则使用 video 标签尝试截取第一帧 -->
+      <img v-if="note.cover"
         :src="note.cover" 
-        class="w-full object-cover border border-gray-200 rounded-2xl hover:brightness-80 cursor-pointer"
+        class="w-full h-full object-cover border border-gray-200 rounded-2xl hover:brightness-80 cursor-pointer"
       />
       
-      <video v-if="note.type === 1"
+      <video v-else-if="note.type === 1"
           ref="videoRef"
-          :src="note.videoUri" 
-          class="w-full object-cover border border-gray-200 rounded-2xl hover:brightness-80 cursor-pointer"
+          :src="`${note.videoUri || note.videoUrl}#t=0.1`" 
+          class="w-full h-full object-cover border border-gray-200 rounded-2xl hover:brightness-80 cursor-pointer bg-black"
           preload="metadata"
           muted
+          @loadedmetadata="handleVideoLoaded"
         ></video>
+      
+      <!-- 兼容旧逻辑：如果是图文笔记且没有cover(极少情况)，尝试显示图片占位 -->
+      <div v-else-if="note.type === 0"
+        class="w-full h-full bg-gray-100 border border-gray-200 rounded-2xl flex items-center justify-center text-gray-400"
+      >
+        暂无封面
+      </div>
 
       <div v-if="note.type === 1" class="absolute right-2 top-2 play-icon">
         <svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor">
@@ -25,14 +35,18 @@
     </div>
 
     <div class="p-[12px]">
-      <h3 class="note-title">{{ note.title }}</h3>
+      <h3 class="note-title" v-html="note.title"></h3>
       <div class="flex items-center">
-        <router-link :to="`/user/profile/${note.creatorId}`">
+        <!-- 有 ID 时渲染链接 -->
+        <router-link 
+          v-if="targetUserId"
+          :to="`/user/profile/${targetUserId}`"
+        >
           <img
-          v-if="note.avatar"
-          :src="note.avatar" 
-          class="w-[20px] h-[20px] mr-[6px] rounded-full border border-gray-200"
-        />
+            v-if="note.avatar"
+            :src="note.avatar" 
+            class="w-[20px] h-[20px] mr-[6px] rounded-full border border-gray-200"
+          />
           <div 
             v-else 
             class="w-[20px] h-[20px] mr-[6px] rounded-full border border-gray-200
@@ -44,10 +58,36 @@
             </svg>
           </div>
         </router-link>
+        
+        <!-- 无 ID 时仅展示头像 -->
+        <div v-else>
+          <img
+            v-if="note.avatar"
+            :src="note.avatar" 
+            class="w-[20px] h-[20px] mr-[6px] rounded-full border border-gray-200"
+          />
+          <div 
+            v-else 
+            class="w-[20px] h-[20px] mr-[6px] rounded-full border border-gray-200
+             flex items-center justify-center bg-gray-100 text-gray-400"
+          >
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="12" cy="7" r="4" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+
         <span class="text-[12px] text-gray-600 hover:text-gray-800 flex-1 truncate">
-          <router-link :to="`/user/profile/${note.creatorId}`">
+          <router-link 
+            v-if="targetUserId"
+            :to="`/user/profile/${targetUserId}`"
+          >
             {{ note.nickname }}
           </router-link>
+          <span v-else>
+            {{ note.nickname }}
+          </span>
         </span>
         <button 
           class="flex items-center transition-colors group"
@@ -94,8 +134,13 @@ const props = defineProps({
 
 defineEmits(['click'])
 
+// 计算目标用户ID，优先使用 userId，其次是 creatorId
+const targetUserId = computed(() => {
+  return props.note.userId || props.note.creatorId
+})
+
 // 点赞状态
-const isLiked = ref(false)
+const isLiked = ref(props.note.isLiked)
 const likeCount = ref(props.note.likeTotal)
 
 
@@ -140,6 +185,18 @@ const toggleLike = () => {
   }
   isLiked.value = !isLiked.value
 }
+
+// 视频元数据加载完成后，设置中间帧作为封面
+const handleVideoLoaded = (e) => {
+  const video = e.target
+  if (video.duration) {
+    // 设置为视频中间的时间点，避免第一帧是黑屏的情况
+    video.currentTime = video.duration / 2
+  } else {
+    // 兜底：如果获取不到时长，还是尝试设置到 0.1 秒
+    video.currentTime = 0.1
+  }
+}
 </script>
 
 <style scoped>
@@ -150,10 +207,18 @@ const toggleLike = () => {
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden;
+    text-overflow: ellipsis;
+    height: 40px;
     font-weight: 500;
     font-size: 14px;
     line-height: 140%;
     color: #333;
+}
+
+:deep(em) {
+  font-style: normal;
+  color: #ff2442;
+  font-weight: bold;
 }
 
 /* 点赞动画 */

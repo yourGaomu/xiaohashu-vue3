@@ -105,7 +105,7 @@ const loadNotes = (channelId = 0, isFirstPage = true) => {
   
   // 如果是加载第一页，显示加载指示器并重置页码
   if (isFirstPage) {
-    loadingRef.value.show()
+    loadingRef.value?.show()
     currPageNo.value = 1
     notes.value = []
   }
@@ -134,7 +134,7 @@ const loadNotes = (channelId = 0, isFirstPage = true) => {
   }).finally(() => {
     isLoading.value = false
     if (isFirstPage) {
-      loadingRef.value.hide()
+      loadingRef.value?.hide()
     }
   })
 }

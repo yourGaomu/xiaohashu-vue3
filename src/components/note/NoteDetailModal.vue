@@ -14,15 +14,19 @@
       <div v-if="visible" class="fixed inset-0 z-[101] pointer-events-none">
         <div 
           class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white h-[90vh] 
-          max-w-[90%] md:max-w-[85%] lg:max-w-[80%] xl:max-w-[70%] 2xl:max-w-[60%] w-auto rounded-lg flex overflow-hidden pointer-events-auto"
+          max-w-[90%] md:max-w-[85%] lg:max-w-[80%] xl:max-w-[70%] 2xl:max-w-[60%] w-full rounded-lg flex overflow-hidden pointer-events-auto"
           ref="modalRef"
         >
           <!-- 左侧图片区域 -->
-          <div class="h-full flex-1 flex items-center justify-center overflow-hidden">
+          <div class="h-full flex-1 flex items-center justify-center overflow-hidden bg-black">
             <div class="h-full w-full flex items-center justify-center">
-              <ImageCarousel v-if="currNote.type === 0" :images="currNote.imgUris || []" class="h-full w-full" />
+              <ImageCarousel 
+                v-if="currNote.type === 0 || !currNote.type" 
+                :images="(currNote.imgUris && currNote.imgUris.length > 0) ? currNote.imgUris : (currNote.cover ? [currNote.cover] : [])" 
+                class="h-full w-full" 
+              />
               <VideoPlayer v-else
-                      :video-url="currNote.videoUri" 
+                      :video-url="currNote.videoUri || currNote.videoUrl" 
                       :autoplay="true"
                     ></VideoPlayer>
             </div>
@@ -37,20 +41,46 @@
               :class="{'border-b border-gray-100': isScrolled}"
               ref="authorInfoRef"
             >
-              <router-link :to="`/user/profile/${currNote.creatorId}`">
-                      <img 
-                      :src="currNote.avatar" 
-                      class="w-[40px]! h-[40px]! rounded-full"
-                    />
+              <router-link 
+                v-if="targetUserId"
+                :to="`/user/profile/${targetUserId}`"
+              >
+                <img 
+                  :src="currNote.avatar" 
+                  class="w-[40px]! h-[40px]! rounded-full"
+                />
               </router-link>
+              <div v-else>
+                <img 
+                  :src="currNote.avatar" 
+                  class="w-[40px]! h-[40px]! rounded-full"
+                />
+              </div>
 
-              <router-link :to="`/user/profile/${currNote.creatorId}`" class="ml-[12px] flex-1">
-                      <div class="font-medium text-[16px] text-gray-600 hover:text-gray-800">{{ currNote.creatorName }}</div>
+              <router-link 
+                v-if="targetUserId"
+                :to="`/user/profile/${targetUserId}`" 
+                class="ml-[12px] flex-1"
+              >
+                <div class="font-medium text-[16px] text-gray-600 hover:text-gray-800">{{ currNote.creatorName }}</div>
               </router-link>
+              <div v-else class="ml-[12px] flex-1">
+                <div class="font-medium text-[16px] text-gray-600">{{ currNote.creatorName }}</div>
+              </div>
               
 
               <button 
-              v-if="!userStore.token || userStore.profile.userId !== currNote.creatorId"
+                class="mr-3 px-6 py-2 rounded-full font-bold border border-gray-200 h-[40px] cursor-pointer transition-colors"
+                :class="isSelf 
+                  ? 'opacity-50 cursor-not-allowed bg-gray-100 text-gray-400' 
+                  : 'text-gray-600 hover:text-gray-800 hover:bg-gray-50'"
+                @click="handleChat"
+              >
+                私信
+              </button>
+
+              <button 
+              v-if="!userStore.token || (targetUserId && userStore.profile.userId !== targetUserId)"
               @click="handleFollow"
               class="bg-[#ff2442] text-white px-6 py-2 rounded-full font-bold hover:opacity-90 w-[96px] h-[40px] cursor-pointer">
                 关注
@@ -68,8 +98,8 @@
                 class="text-[#333] px-[24px] pb-[24px] flex-1"
                 ref="contentRef"
               >
-                <h1 class="title">{{ currNote.title }}</h1>
-                <div class="note-conten whitespace-pre-wrap">{{ currNote.content }}</div>
+                <h1 class="title" v-html="currNote.title"></h1>
+                <div class="note-conten whitespace-pre-wrap" v-html="currNote.content"></div>
                 <ul v-if="currNote.topics && currNote.topics.length > 0" class="text-[#13386c] flex flex-wrap gap-2">
                   <li v-for="(topic, index) in currNote.topics" :key="index" class="cursor-pointer">#{{topic.name}}</li>
                 </ul>
@@ -304,6 +334,7 @@
 
 <script setup>
 import { ref, computed, nextTick, watch, onBeforeUnmount, inject, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import gsap from 'gsap'
 import CommentList from './CommentList.vue'
 import ImageCarousel from '@/components/common/ImageCarousel.vue'
@@ -316,6 +347,7 @@ import { message } from '@/utils/message'
 import { uploadFile } from '@/api/file' // 导入文件上传API
 
 const userStore = useUserStore()
+const router = useRouter()
 
 const props = defineProps({
   visible: {
@@ -332,6 +364,10 @@ const currNote = ref({})
 const currNoteId = ref('')
 
 const emit = defineEmits(['update:visible'])
+
+const targetUserId = computed(() => {
+  return currNote.value.userId || currNote.value.creatorId
+})
 
 // DOM 引用
 const modalRef = ref(null)
@@ -450,6 +486,28 @@ const loadMoreComments = () => {
   })
 }
 
+const isSelf = computed(() => {
+  if (!userStore.token || !targetUserId.value) return false
+  return userStore.profile.userId === targetUserId.value
+})
+
+const handleChat = () => {
+  if (!userStore.token) {
+    showLoginModal.value = true
+    return
+  }
+  
+  if (isSelf.value) {
+    message.warning('不能和自己对话')
+    return
+  }
+  
+  router.push({
+    path: '/chat',
+    query: { targetUserId: targetUserId.value }
+  })
+}
+
 // 登录状态控制
 const isLoggedIn = computed(() => !!userStore.token)
 
@@ -546,7 +604,19 @@ watch(() => props.visible, (newVisible) => {
     // 加载笔记详情
     getNoteDetail(props.note.id).then(res => {
       if (res.success) {
-        currNote.value = res.data
+        const detailData = res.data || {}
+        // 确保 userId 和 creatorId 互补
+        // 如果详情接口返回的 userId 为空，尝试用 props 中的 creatorId 或 userId
+        if (!detailData.userId) {
+          detailData.userId = detailData.creatorId || props.note.userId || props.note.creatorId
+        }
+        // 反之亦然
+        if (!detailData.creatorId) {
+          detailData.creatorId = detailData.userId || props.note.creatorId || props.note.userId
+        }
+        
+        // 合并数据，保留 props 中已有的信息（如 cover），防止详情接口缺失某些字段导致展示异常
+        currNote.value = { ...currNote.value, ...detailData }
       }
     })
     
@@ -934,8 +1004,10 @@ const handleNoteCollect = () => {
 }
 
 const handleFollow = () => {
-  console.log('关注用户:', currNote.value.creatorId)
-  followUser(currNote.value.creatorId).then(res => {
+  if (!targetUserId.value) return
+  
+  console.log('关注用户:', targetUserId.value)
+  followUser(targetUserId.value).then(res => {
     if (!res.success) {
       message.show(res.message)
       return

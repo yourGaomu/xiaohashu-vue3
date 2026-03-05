@@ -34,8 +34,33 @@ const router = createRouter({
           path: '/user/:userId/relation',
           name: 'RelationList',
           component: () => import('@/views/RelationList.vue')
+        },
+        {
+          path: '/market',
+          name: 'Market',
+          component: () => import('@/views/market/MarketIndex.vue')
+        },
+        {
+          path: '/market/publish',
+          name: 'MarketPublish',
+          component: () => import('@/views/market/MarketPublish.vue')
+        },
+        {
+          path: '/market/:id',
+          name: 'MarketItemDetail',
+          component: () => import('@/views/market/MarketItemDetail.vue')
         }
       ]
+    },
+    {
+      path: '/chat',
+      name: 'Chat',
+      component: () => import('@/views/Chat.vue')
+    },
+    {
+      path: '/ai-chat',
+      name: 'AIChat',
+      component: () => import('@/views/AIChat.vue')
     }
   ]
 })

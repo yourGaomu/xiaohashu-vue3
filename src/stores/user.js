@@ -7,7 +7,15 @@ export const useUserStore = defineStore('user', () => {
   const profile = ref({})
 
   const setProfile = (newProfile) => {
-    profile.value = newProfile
+    // 兼容 id 和 userId，确保两者都有值
+    if (newProfile) {
+      if (newProfile.userId && !newProfile.id) {
+        newProfile.id = newProfile.userId
+      } else if (newProfile.id && !newProfile.userId) {
+        newProfile.userId = newProfile.id
+      }
+    }
+    profile.value = newProfile || {}
   }
 
   const setToken = (newToken) => {

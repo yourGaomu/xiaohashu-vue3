@@ -189,6 +189,7 @@ import NoteDetailModal from '@/components/note/NoteDetailModal.vue'
 import { onClickOutside } from '@vueuse/core'
 import { searchNote, searchUser } from '@/api/search'
 import { followUser } from '@/api/relation'
+import { getNoteDetail } from '@/api/note'
 import UserCard from '@/components/user/UserCard.vue'
 import { message } from '@/utils/message'
 
@@ -305,7 +306,11 @@ const performSearch = (isFirstPage = true) => {
       currPageNo.value
     ).then(res => {
       if (res.success) {
-        const newResults = res.data || []
+        // 映射数据，确保 id 存在
+        const newResults = (res.data || []).map(item => ({
+          ...item,
+          id: item.userId || item.id
+        }))
         
         // 检查是否有重复数据
         const existingIds = searchResults.value.map(item => item.id)
@@ -346,7 +351,11 @@ const performSearch = (isFirstPage = true) => {
       currPageNo.value
     ).then(res => {
       if (res.success) {
-        const newResults = res.data || []
+        // 映射数据，确保 id 存在
+        const newResults = (res.data || []).map(item => ({
+          ...item,
+          id: item.noteId || item.id
+        }))
         
         // 检查是否有重复数据
         const existingIds = searchResults.value.map(item => item.id)
@@ -356,6 +365,31 @@ const performSearch = (isFirstPage = true) => {
         if (uniqueNewResults.length > 0) {
           searchResults.value = [...searchResults.value, ...uniqueNewResults]
           currPageNo.value++
+
+          // 修复数据缺失的问题 (特别是视频笔记可能缺少 type 和 videoUri)
+          uniqueNewResults.forEach(item => {
+            // 如果 type 缺失或者 (type为1且videoUri/videoUrl缺失)
+            if (item.type === undefined || item.type === null || (item.type === 1 && !item.videoUri && !item.videoUrl)) {
+               getNoteDetail(item.id).then(detailRes => {
+                 if (detailRes.success) {
+                   // 找到 searchResults 中的对应项并更新
+                   const index = searchResults.value.findIndex(r => r.id === item.id)
+                   if (index !== -1) {
+                     // 使用 Object.assign 保持响应性
+                     const updatedNote = { ...searchResults.value[index], ...detailRes.data }
+                     // 确保 videoUri 和 videoUrl 都有值，互相兼容
+                     if (updatedNote.videoUrl && !updatedNote.videoUri) {
+                       updatedNote.videoUri = updatedNote.videoUrl
+                     }
+                     if (updatedNote.videoUri && !updatedNote.videoUrl) {
+                       updatedNote.videoUrl = updatedNote.videoUri
+                     }
+                     searchResults.value[index] = updatedNote
+                   }
+                 }
+               })
+            }
+          })
         }
         
         // 判断是否还有更多数据
@@ -413,18 +447,6 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.removeEventListener('scroll', handleScroll)
-})
-
-
-// 笔记类型
-const type = ref(null)
-const sort = ref(null)
-const publishTimeRange = ref(null)
-
-searchNote(keyword.value, type.value, sort.value, publishTimeRange.value, currPageNo.value).then(res => {
-  if (res.success) {
-    searchResults.value = res.data
-  }
 })
 
 // 点击笔记卡片

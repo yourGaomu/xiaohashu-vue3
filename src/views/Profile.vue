@@ -390,8 +390,8 @@ const getColumnNotes = (colIndex) => {
 
 // 加载笔记数据
 const loadNotes = (isFirstPage = true) => {
+  isLoading.value = true
   if (isFirstPage) {
-    nextCursor.value = null
     notes.value = []
   }
   
@@ -416,6 +416,7 @@ const loadNotes = (isFirstPage = true) => {
       }
     }
   }).finally(() => {
+    isLoading.value = false
   })
 }
 
